@@ -63,10 +63,11 @@ class Address(models.Model):
     phone = models.CharField(max_length=20, verbose_name='手机号')
     address = models.TextField(verbose_name='详细地址')
     is_default = models.BooleanField(default=False, verbose_name='默认地址')
+    is_pinned = models.BooleanField(default=False, verbose_name='置顶地址')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='创建时间')
 
     class Meta:
-        ordering = ['-is_default', '-created_at']
+        ordering = ['-is_pinned', '-created_at']
         db_table = 'shop_address'
         verbose_name = '收货地址'
         verbose_name_plural = '收货地址'

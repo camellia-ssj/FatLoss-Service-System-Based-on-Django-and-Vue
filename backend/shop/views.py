@@ -3,6 +3,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
+from django.db import transaction
 import uuid
 
 from .models import Product, ProductReview, Category, Address, Order, OrderItem, CartItem
@@ -101,7 +102,9 @@ def addresses(request):
         return Response(AddressSerializer(qs, many=True).data)
     serializer = AddressSerializer(data=request.data)
     if serializer.is_valid():
-        serializer.save(user=request.user)
+        addr = serializer.save(user=request.user)
+        if addr.is_default:
+            Address.objects.filter(user=request.user, is_default=True).exclude(pk=addr.pk).update(is_default=False)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -113,7 +116,9 @@ def address_detail(request, pk):
     if request.method == 'PUT':
         serializer = AddressSerializer(addr, data=request.data, partial=True)
         if serializer.is_valid():
-            serializer.save()
+            updated = serializer.save()
+            if updated.is_default:
+                Address.objects.filter(user=request.user, is_default=True).exclude(pk=updated.pk).update(is_default=False)
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
     addr.delete()
@@ -173,3 +178,32 @@ def orders(request):
     CartItem.objects.filter(user=request.user).delete()
 
     return Response(OrderSerializer(order).data, status=status.HTTP_201_CREATED)
+
+
+@api_view(['GET', 'PATCH'])
+@permission_classes([IsAuthenticated])
+def order_detail(request, pk):
+    order = get_object_or_404(
+        Order.objects.prefetch_related('items'),
+        pk=pk,
+        user=request.user
+    )
+    if request.method == 'GET':
+        return Response(OrderSerializer(order).data)
+
+    action = request.data.get('action')
+    if action != 'cancel':
+        return Response({'detail': '不支持的订单操作'}, status=status.HTTP_400_BAD_REQUEST)
+
+    if order.status not in ['pending', 'paid']:
+        return Response({'detail': '当前订单状态不能取消'}, status=status.HTTP_400_BAD_REQUEST)
+
+    with transaction.atomic():
+        order.status = 'cancelled'
+        order.save(update_fields=['status'])
+        for item in order.items.select_related('product'):
+            if item.product:
+                item.product.sales = max(0, item.product.sales - item.quantity)
+                item.product.save(update_fields=['sales'])
+
+    return Response(OrderSerializer(order).data)

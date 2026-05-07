@@ -9,8 +9,8 @@ FitLife 前端基于 Vue 3 和 Vite 构建，是一个面向减脂管理场景�
 - 健康记录：体重、饮食、运动、饮水、睡眠等记录新增、查询和删除。
 - 学习中心：课程、文章、分类筛选、详情页、点赞、收藏、评论和视频播放。
 - 社区互动：动态列表、动态发布、图片上传、点赞、收藏、评论、关注和用户主页。
-- 商城：商品分类、商品详情、购物车、收货地址和订单创建。
-- 个人中心：资料展示、资料编辑、头像上传、关注/粉丝、点赞/收藏、历史记录和成就统计。
+- 商城：商品分类、商品详情、购物车、收货地址管理、订单创建、订单列表、订单详情和取消订单。
+- 个人中心：资料展示、资料编辑、头像上传、关注/粉丝、订单入口、点赞/收藏、历史记录和成就统计。
 
 ## 技术栈
 
@@ -117,9 +117,12 @@ npm run preview
 | `/community/publish` | 发布动态 | 发布文字和图片动态 |
 | `/community/post/:id` | 动态详情 | 动态内容和评论 |
 | `/community/user/:id` | 用户主页 | 查看其他用户主页 |
-| `/shop` | 商城 | 商品列表、购物车、地址和下单 |
+| `/shop` | 商城 | 商品列表、购物车和下单 |
+| `/shop/addresses` | 收货地址 | 新增、修改、删除、默认地址和置顶地址 |
+| `/shop/orders` | 我的订单 | 查看订单列表 |
+| `/shop/orders/:id` | 订单详情 | 查看订单详情和取消订单 |
 | `/shop/product/:id` | 商品详情 | 商品详情和加入购物车 |
-| `/me` | 个人中心 | 个人资料、统计、关注和收藏 |
+| `/me` | 个人中心 | 个人资料、订单数量、统计、关注和收藏 |
 | `/me/edit` | 编辑资料 | 修改个人资料和上传头像 |
 | `/me/records` | 健康记录 | 新增和查看健康记录 |
 | `/me/records/history` | 历史记录 | 查看和删除历史记录 |
@@ -150,6 +153,33 @@ localStorage.fitmate_user
 - `/api/shop/`
 - `/api/achievements/`
 
+### 商城相关接口
+
+商城页面主要使用以下接口：
+
+| 接口 | 方法 | 说明 |
+| --- | --- | --- |
+| `/api/shop/categories/` | `GET` | 商品分类 |
+| `/api/shop/products/` | `GET` | 商品列表，支持分类和搜索 |
+| `/api/shop/products/:id/` | `GET` | 商品详情 |
+| `/api/shop/cart/` | `GET` | 当前用户购物车 |
+| `/api/shop/cart/add/` | `POST` | 加入购物车 |
+| `/api/shop/cart/:id/` | `PUT` / `DELETE` | 修改或删除购物车商品 |
+| `/api/shop/addresses/` | `GET` / `POST` | 地址列表和新增地址 |
+| `/api/shop/addresses/:id/` | `PUT` / `DELETE` | 修改或删除地址 |
+| `/api/shop/orders/` | `GET` / `POST` | 订单列表和创建订单 |
+| `/api/shop/orders/:id/` | `GET` / `PATCH` | 订单详情和取消订单 |
+
+地址字段中 `is_default` 表示下单默认选择的地址，`is_pinned` 只表示列表置顶，两者互不影响。置顶地址可以有多个；默认地址同一用户只保留一个。
+
+取消订单时前端会向 `/api/shop/orders/:id/` 发送：
+
+```json
+{ "action": "cancel" }
+```
+
+后端仅允许 `pending` 和 `paid` 状态的订单取消，取消后状态变为 `cancelled`。
+
 ## 开发说明
 
 - 路由配置集中在 `src/router/index.js`。
@@ -162,7 +192,20 @@ localStorage.fitmate_user
 
 1. 启动 MySQL，并确认后端数据库配置正确。
 2. 在 `backend/` 执行迁移和数据导入。
+   ```bash
+   python manage.py migrate
+   ```
+   当前商城地址置顶功能依赖 `shop.0003_address_is_pinned` 迁移。
 3. 启动后端服务：`python manage.py runserver`。
 4. 在 `frontend/.env` 中确认 `VITE_API_BASE_URL` 指向后端地址。
 5. 在 `frontend/` 启动前端服务：`npm run dev`。
 6. 访问 `http://localhost:5173`，注册或使用演示账号登录。
+
+## 商城业务流程
+
+1. 在 `/shop` 浏览商品并加入购物车。
+2. 打开购物车浮层查看商品名称、数量、小计和默认收货地址。
+3. 点击“管理地址”进入 `/shop/addresses`，维护地址、默认地址和置顶地址。
+4. 提交订单后自动跳转到 `/shop/orders/:id` 查看订单详情。
+5. 在 `/shop/orders` 查看历史订单列表，也可以从个人中心顶部“订单”统计入口进入。
+6. 在订单详情页可取消待付款或已付款订单。

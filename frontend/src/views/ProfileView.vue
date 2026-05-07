@@ -17,7 +17,7 @@
           <div class="hero-card">
             <div class="hero-card-top">
               <div class="stats-bar compact-stats">
-                <div class="stat"><strong>{{ stats.total_likes ?? 0 }}</strong><span>获赞</span></div>
+                <button class="stat" @click="router.push('/shop/orders')"><strong>{{ orderCount }}</strong><span>订单</span></button>
                 <button class="stat" @click="router.push('/me/mutuals')"><strong>{{ stats.mutual_count ?? 0 }}</strong><span>互关</span></button>
                 <button class="stat" @click="router.push('/me/following')"><strong>{{ stats.following_count ?? 0 }}</strong><span>关注</span></button>
                 <button class="stat" @click="router.push('/me/followers')"><strong>{{ stats.follower_count ?? 0 }}</strong><span>粉丝</span></button>
@@ -85,19 +85,21 @@ import api from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import AppShell from '@/components/AppShell.vue'
 import ToastMessage from '@/components/ToastMessage.vue'
-const router=useRouter(),auth=useAuthStore(),toast=ref(''),stats=ref({}),likedPosts=ref([]),favoritedPosts=ref([]),likedCourses=ref([]),collectedCourses=ref([]),active=ref('likedPosts')
+const router=useRouter(),auth=useAuthStore(),toast=ref(''),stats=ref({}),orders=ref([]),likedPosts=ref([]),favoritedPosts=ref([]),likedCourses=ref([]),collectedCourses=ref([]),active=ref('likedPosts')
 const tabs=[{ key:'likedPosts',label:'点赞动态'},{ key:'favoritedPosts',label:'收藏动态'},{ key:'likedCourses',label:'点赞课程'},{ key:'collectedCourses',label:'收藏课程'}]
 const statList=computed(()=>([{ label:'累计打卡',value:stats.value.check_in_count??0},{ label:'连续天数',value:stats.value.current_streak??0},{ label:'发帖数',value:stats.value.posts_published??0},{ label:'减重 kg',value:stats.value.weight_loss??0 }]))
+const orderCount=computed(()=>orders.value.length)
 const likedPostsPreview=computed(()=>likedPosts.value.slice(0,3)),favoritedPostsPreview=computed(()=>favoritedPosts.value.slice(0,3)),likedCoursesPreview=computed(()=>likedCourses.value.slice(0,2)),collectedCoursesPreview=computed(()=>collectedCourses.value.slice(0,2))
 const visibleImages=(images)=>images.slice(0,4),avatarStyle=(url)=>url?({ backgroundImage:`url(${url})` }):{}
 const flash=(msg)=>{toast.value=msg;setTimeout(()=>{toast.value=''},2200)}
 const fetchStats=async()=>{stats.value=(await api.get('/api/auth/stats/')).data}
+const fetchOrders=async()=>{orders.value=(await api.get('/api/shop/orders/')).data}
 const fetchLikedPosts=async()=>{likedPosts.value=(await api.get('/api/community/posts/liked/')).data}
 const fetchFavoritedPosts=async()=>{favoritedPosts.value=(await api.get('/api/community/posts/favorited/')).data}
 const fetchLikedCourses=async()=>{likedCourses.value=(await api.get('/api/learn/courses/my-liked/')).data}
 const fetchCollectedCourses=async()=>{collectedCourses.value=(await api.get('/api/learn/courses/my-collections/')).data}
 const goPost=(id)=>router.push(`/community/post/${id}`),goCourse=(id)=>router.push(`/learn/course/${id}`),logout=()=>{auth.logout();router.push('/auth')}
-onMounted(async()=>{await auth.fetchUser();await Promise.all([fetchStats(),fetchLikedPosts(),fetchFavoritedPosts(),fetchLikedCourses(),fetchCollectedCourses()])})
+onMounted(async()=>{await auth.fetchUser();await Promise.all([fetchStats(),fetchOrders(),fetchLikedPosts(),fetchFavoritedPosts(),fetchLikedCourses(),fetchCollectedCourses()])})
 </script>
 
 <style scoped>

@@ -12,4 +12,5 @@ urlpatterns = [
     path('addresses/', views.addresses, name='addresses'),
     path('addresses/<int:pk>/', views.address_detail, name='address_detail'),
     path('orders/', views.orders, name='orders'),
+    path('orders/<int:pk>/', views.order_detail, name='order_detail'),
 ]

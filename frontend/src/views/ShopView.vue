@@ -7,6 +7,7 @@
             <h3>减脂商城</h3>
             <p class="muted">挑选营养补剂、器材和轻食好物</p>
           </div>
+          <button class="ghost-btn mini-btn" @click="goOrders">我的订单</button>
         </div>
         <input class="shop-search" v-model="search" placeholder="搜索商品，例如 蛋白粉、瑜伽垫、鸡胸肉" @input="fetchProducts" />
         <div class="chip-row shop-chip-row">
@@ -62,21 +63,23 @@
         </div>
         <div v-else class="empty-state">购物车还是空的</div>
 
-        <div class="address-form">
-          <input v-model="addressForm.name" placeholder="收件人" />
-          <input v-model="addressForm.phone" placeholder="手机号" />
-          <textarea v-model="addressForm.address" rows="3" placeholder="详细地址" />
-          <button class="ghost-btn" @click="saveAddress">保存地址</button>
+        <div v-if="cart.length" class="cart-summary">
+          <div>
+            <span class="muted">商品数量</span>
+            <strong>{{ cartCount }} 件</strong>
+          </div>
+          <div>
+            <span class="muted">商品小计</span>
+            <strong>¥{{ cartSubtotal }}</strong>
+          </div>
         </div>
 
-        <div class="address-list" v-if="addresses.length">
-          <label class="address-item" v-for="address in addresses" :key="address.id">
-            <input v-model="selectedAddress" type="radio" :value="address.id" />
-            <div>
-              <strong>{{ address.name }} {{ address.phone }}</strong>
-              <p class="muted">{{ address.address }}</p>
-            </div>
-          </label>
+        <div class="address-entry">
+          <div>
+            <strong>收货地址</strong>
+            <p class="muted">{{ selectedAddressText }}</p>
+          </div>
+          <button class="ghost-btn mini-btn" @click="goAddresses">管理地址</button>
         </div>
 
         <div class="checkout-row">
@@ -95,7 +98,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/services/api'
 import AppShell from '@/components/AppShell.vue'
@@ -113,9 +116,15 @@ const paymentMethod = ref('wechat')
 const cartPanelOpen = ref(false)
 const toast = ref('')
 
-const addressForm = reactive({ name: '', phone: '', address: '', is_default: true })
-
 const cartCount = computed(() => cart.value.reduce((sum, item) => sum + Number(item.quantity), 0))
+const cartSubtotal = computed(() => cart.value.reduce((sum, item) => {
+  return sum + Number(item.product.price) * Number(item.quantity)
+}, 0).toFixed(2))
+const defaultAddress = computed(() => addresses.value.find((item) => item.is_default) || addresses.value[0] || null)
+const selectedAddressText = computed(() => {
+  if (!defaultAddress.value) return '还没有收货地址，请先添加'
+  return `${defaultAddress.value.name} ${defaultAddress.value.phone}`
+})
 
 const flash = (msg) => {
   toast.value = msg
@@ -143,7 +152,7 @@ const fetchCart = async () => {
 const fetchAddresses = async () => {
   const { data } = await api.get('/api/shop/addresses/')
   addresses.value = data
-  if (data.length && !selectedAddress.value) selectedAddress.value = data[0].id
+  selectedAddress.value = defaultAddress.value?.id || null
 }
 
 const selectCategory = (slug) => {
@@ -175,26 +184,26 @@ const removeCart = async (id) => {
   await fetchCart()
 }
 
-const saveAddress = async () => {
-  if (!addressForm.name || !addressForm.phone || !addressForm.address) return flash('请完整填写地址信息')
-  await api.post('/api/shop/addresses/', addressForm)
-  addressForm.name = ''
-  addressForm.phone = ''
-  addressForm.address = ''
-  flash('地址已保存')
-  await fetchAddresses()
+const goAddresses = () => {
+  router.push('/shop/addresses')
+}
+
+const goOrders = () => {
+  router.push('/shop/orders')
 }
 
 const createOrder = async () => {
-  if (!selectedAddress.value) return flash('请先选择收货地址')
   if (!cart.value.length) return flash('购物车为空')
-  await api.post('/api/shop/orders/', {
+  await fetchAddresses()
+  if (!selectedAddress.value) return flash('请先添加收货地址')
+  const { data } = await api.post('/api/shop/orders/', {
     address_id: selectedAddress.value,
     payment_method: paymentMethod.value,
     items: cart.value.map((item) => ({ product_id: item.product.id, quantity: item.quantity }))
   })
   flash('下单成功')
   await Promise.all([fetchCart(), fetchProducts()])
+  router.push(`/shop/orders/${data.id}`)
 }
 
 onMounted(async () => {
@@ -220,6 +229,13 @@ onMounted(async () => {
 .shop-toolbar-head h3 {
   margin: 0;
   font-size: 1.05rem;
+}
+
+.shop-toolbar-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
 }
 
 .shop-toolbar-head p {
@@ -266,7 +282,7 @@ onMounted(async () => {
 .responsive-row,
 .panel-head,
 .cart-item,
-.address-item {
+.address-entry {
   display: flex;
   justify-content: space-between;
   gap: 12px;
@@ -330,8 +346,8 @@ onMounted(async () => {
 }
 
 .cart-list,
-.address-form,
-.address-list,
+.cart-summary,
+.address-entry,
 .checkout-row {
   display: grid;
   gap: 12px;
@@ -339,20 +355,51 @@ onMounted(async () => {
 }
 
 .cart-item,
-.address-item {
+.address-entry {
   padding: 12px;
   border-radius: 16px;
   background: #f8fafc;
   border: 1px solid var(--line);
 }
 
-.address-item {
-  align-items: flex-start;
+.cart-item > div {
+  min-width: 0;
 }
 
-.address-item input {
-  width: auto;
-  margin-top: 4px;
+.cart-item strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cart-summary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cart-summary > div {
+  padding: 12px;
+  border-radius: 16px;
+  background: #edf9f1;
+}
+
+.cart-summary span,
+.cart-summary strong {
+  display: block;
+}
+
+.cart-summary strong {
+  margin-top: 5px;
+  color: var(--mint);
+}
+
+.address-entry {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.address-entry p {
+  margin: 6px 0 0;
 }
 
 .mini-btn {

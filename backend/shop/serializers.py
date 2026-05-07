@@ -42,7 +42,7 @@ class ProductSerializer(serializers.ModelSerializer):
 class AddressSerializer(serializers.ModelSerializer):
     class Meta:
         model = Address
-        fields = ['id', 'name', 'phone', 'address', 'is_default', 'created_at']
+        fields = ['id', 'name', 'phone', 'address', 'is_default', 'is_pinned', 'created_at']
         read_only_fields = ['id', 'created_at']
 
 
