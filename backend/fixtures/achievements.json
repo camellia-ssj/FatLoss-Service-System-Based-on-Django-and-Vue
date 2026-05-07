@@ -1,0 +1,10 @@
+[
+  {"model": "achievements.achievement", "pk": 1, "fields": {"achievement_id": 1, "icon": "🏆", "name": "初出茅庐", "description": "完成首次打卡", "condition": "checkIn", "threshold": 1}},
+  {"model": "achievements.achievement", "pk": 2, "fields": {"achievement_id": 2, "icon": "🔥", "name": "连续7天", "description": "连续打卡7天", "condition": "streak", "threshold": 7}},
+  {"model": "achievements.achievement", "pk": 3, "fields": {"achievement_id": 3, "icon": "💪", "name": "减重达人", "description": "成功减重5kg", "condition": "weightLoss", "threshold": 5}},
+  {"model": "achievements.achievement", "pk": 4, "fields": {"achievement_id": 4, "icon": "⭐", "name": "社区之星", "description": "获得100个点赞", "condition": "likes", "threshold": 100}},
+  {"model": "achievements.achievement", "pk": 5, "fields": {"achievement_id": 5, "icon": "🎖️", "name": "坚持不懈", "description": "连续打卡30天", "condition": "streak", "threshold": 30}},
+  {"model": "achievements.achievement", "pk": 6, "fields": {"achievement_id": 6, "icon": "👑", "name": "终极目标", "description": "达成减脂目标", "condition": "goalComplete", "threshold": 1}},
+  {"model": "achievements.achievement", "pk": 7, "fields": {"achievement_id": 7, "icon": "📚", "name": "好学者", "description": "完成10个课程", "condition": "coursesCompleted", "threshold": 10}},
+  {"model": "achievements.achievement", "pk": 8, "fields": {"achievement_id": 8, "icon": "✍️", "name": "分享达人", "description": "发布10条动态", "condition": "postsPublished", "threshold": 10}}
+]
